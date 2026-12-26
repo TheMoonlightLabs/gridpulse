@@ -48,12 +48,13 @@ function computeGenerationShares(mix) {
 }
 
 function jsonResponse(data, status = 200, cacheSeconds = 300) {
+  const cacheControl = status >= 400 ? "no-store" : `public, max-age=${cacheSeconds}`;
   return new Response(JSON.stringify(data, null, 2), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
-      "Cache-Control": `public, max-age=${cacheSeconds}`,
+      "Cache-Control": cacheControl,
     },
   });
 }
@@ -68,6 +69,17 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, OPTIONS",
+        },
+      });
+    }
+
+    if (request.method !== "GET") {
+      return new Response(JSON.stringify({ ok: false, error: "Method Not Allowed" }), {
+        status: 405,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Allow": "GET, OPTIONS",
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -154,22 +166,28 @@ export default {
             ],
           },
         });
-      } catch (err) {
-        return jsonResponse({ ok: false, error: String(err) }, 500, 10);
+      } catch {
+        return jsonResponse({ ok: false, error: "Internal server error" }, 500, 0);
       }
     }
 
     if (path === "/api/renewables") {
       try {
         const countries = url.searchParams.get("countries") || "US;GB;DE";
+        if (!/^[A-Za-z]{2,3}(;[A-Za-z]{2,3})*$/.test(countries)) {
+          return jsonResponse({ ok: false, error: "Invalid countries parameter; expected semicolon-separated ISO codes (e.g. US;GB;DE)" }, 400, 0);
+        }
         const wbUrl = `https://api.worldbank.org/v2/country/${encodeURIComponent(
           countries
         )}/indicator/EG.FEC.RNEW.ZS?format=json&per_page=30&mrv=5`;
         const wbRes = await fetch(wbUrl);
         if (!wbRes.ok) {
-          return jsonResponse({ ok: false, error: "Upstream World Bank API error" }, 502, 10);
+          return jsonResponse({ ok: false, error: "Upstream World Bank API error" }, 502, 0);
         }
         const raw = await wbRes.json();
+        if (!Array.isArray(raw) || raw.length < 2 || !Array.isArray(raw[1])) {
+          return jsonResponse({ ok: false, error: "No valid World Bank records found for requested countries" }, 404, 0);
+        }
         const meta = raw?.[0] || {};
         const rows = (raw?.[1] || [])
           .filter((r) => r && r.value !== null && r.value !== undefined)
@@ -202,8 +220,8 @@ export default {
           200,
           3600
         );
-      } catch (err) {
-        return jsonResponse({ ok: false, error: String(err) }, 500, 10);
+      } catch {
+        return jsonResponse({ ok: false, error: "Internal server error" }, 500, 0);
       }
     }
 
