@@ -3,6 +3,22 @@
   "version": "1.0.0",
   "description": "Reproducible public climate, grid carbon-intensity, and renewable energy ETL, normalizer, and Cloudflare Worker API.",
   "type": "module",
+  "bin": {
+    "gridpulse": "./src/cli.mjs"
+  },
+  "files": [
+    "src/",
+    "worker/",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheMoonlightLabs/gridpulse.git"
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "snapshot": "node src/cli.mjs snapshot"
