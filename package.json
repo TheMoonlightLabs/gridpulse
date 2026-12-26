@@ -1,0 +1,12 @@
+{
+  "name": "gridpulse",
+  "version": "1.0.0",
+  "description": "Reproducible public climate, grid carbon-intensity, and renewable energy ETL, normalizer, and Cloudflare Worker API.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "snapshot": "node src/cli.mjs snapshot"
+  },
+  "keywords": ["climate", "energy", "carbon-intensity", "open-data", "etl", "cloudflare-workers"],
+  "license": "MIT"
+}
