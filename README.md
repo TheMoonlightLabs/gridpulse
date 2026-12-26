@@ -12,6 +12,13 @@ Reproducible public climate, grid carbon-intensity, and renewable energy ETL, no
 - Computes deterministic `SHA-256` content hashes over normalized core payloads.
 - Zero external npm dependencies; runs on Node.js 22+ and Cloudflare Workers.
 
+## Install
+```bash
+npm install -g gridpulse
+# or run from source with Node 20+
+node src/cli.mjs snapshot
+```
+
 ## Usage
 ```bash
 # Run unit tests
