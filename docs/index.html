@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gridpulse — Live Public Climate & Grid Carbon Intensity</title>
+  <style>
+    :root { --bg: #0b1117; --card: #131c26; --text: #e6edf3; --muted: #8b949e; --accent: #3fb950; --border: #263241; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem 1rem; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .sub { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; }
+    .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .val { font-size: 1.8rem; font-weight: 700; margin: 0.25rem 0; color: var(--accent); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    code { background: #1c2733; padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.82rem; word-break: break-all; }
+    a { color: #58a6ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>gridpulse</h1>
+    <div class="sub">
+      Reproducible public climate &amp; grid carbon-intensity dashboard &middot;
+      <a href="https://github.com/TheMoonlightLabs/gridpulse" target="_blank">GitHub</a> &middot;
+      <a href="https://an-lin-gridpulse.moonlightlabs.workers.dev/api/uk-grid" target="_blank">Live API</a>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">UK Carbon Intensity</div>
+        <div class="val" id="intensity">--</div>
+        <div class="meta" id="intensity-meta">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="label">Renewable Share</div>
+        <div class="val" id="renewable">--</div>
+        <div class="meta" id="zero-carbon">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="label">London Weather (Open-Meteo)</div>
+        <div class="val" id="temp">--</div>
+        <div class="meta" id="wind-solar">Loading...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="label">UK Generation Mix (%)</div>
+      <table>
+        <thead><tr><th>Fuel</th><th>Share (%)</th></tr></thead>
+        <tbody id="mix-body"><tr><td colspan="2">Loading...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="label">Provenance &amp; Verification</div>
+      <div class="meta" id="provenance">Loading...</div>
+    </div>
+  </div>
+
+  <script>
+    const API = "https://an-lin-gridpulse.moonlightlabs.workers.dev/api/uk-grid";
+    async function load() {
+      try {
+        const res = await fetch(API);
+        const d = await res.json();
+        const ci = d.carbon_intensity_gco2_kwh;
+        document.getElementById("intensity").textContent = `${ci.actual ?? ci.forecast} gCO2/kWh`;
+        document.getElementById("intensity-meta").textContent = `Index: ${ci.index} (forecast: ${ci.forecast})`;
+        document.getElementById("renewable").textContent = `${d.generation.renewable_perc}%`;
+        document.getElementById("zero-carbon").textContent = `Zero-carbon: ${d.generation.zero_carbon_perc}% | Sum check: ${d.generation.verification.total_perc}%`;
+        if (d.weather_london) {
+          document.getElementById("temp").textContent = `${d.weather_london.temperature_c} °C`;
+          document.getElementById("wind-solar").textContent = `Wind: ${d.weather_london.wind_speed_kmh} km/h | Solar: ${d.weather_london.shortwave_radiation_wm2} W/m²`;
+        }
+        const entries = Object.entries(d.generation.by_fuel).sort((a, b) => b[1] - a[1]);
+        document.getElementById("mix-body").innerHTML = entries
+          .map(([k, v]) => `<tr><td>${k}</td><td>${v}%</td></tr>`)
+          .join("");
+        document.getElementById("provenance").innerHTML =
+          `Window: <code>${d.window.from}</code> → <code>${d.window.to}</code><br/>SHA-256: <code>${d.provenance.sha256}</code>`;
+      } catch (e) {
+        document.getElementById("provenance").textContent = "Error loading live API: " + e;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
